@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cuestionario: Internet, servicios y herramientas digitales</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#1b1f2a;--mu:#5d6577;--ac:#0b7a75;--bd:#dfe3ec;--ok:#1a8f4c;--er:#c0392b;--code:#12151c;--ctx:#e8eaf0;--sel:#e3f4f3;--okbg:#e6f6ec;--erbg:#fdeceb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141a;--card:#1b1f2a;--tx:#eceef4;--mu:#9aa3b5;--bd:#2c3242;--ac:#3cc3bb;--sel:#16302f;--okbg:#14301f;--erbg:#3a1b19}}
+:root[data-theme="dark"]{--bg:#12141a;--card:#1b1f2a;--tx:#eceef4;--mu:#9aa3b5;--bd:#2c3242;--ac:#3cc3bb;--sel:#16302f;--okbg:#14301f;--erbg:#3a1b19}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:6px 0}
+.bar{height:8px;background:var(--bd);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin:14px 0}
+.mu{color:var(--mu);font-size:.9rem}
+.q{font-size:1.1rem;font-weight:600;margin:6px 0}
+pre{background:var(--code);color:var(--ctx);padding:12px;border-radius:8px;overflow-x:auto;font:14px/1.5 monospace;margin:10px 0}
+.opt{display:flex;gap:10px;width:100%;text-align:left;background:var(--card);color:var(--tx);border:2px solid var(--bd);border-radius:10px;padding:12px;margin:8px 0;font:inherit;cursor:pointer}
+.opt:not(.lock):hover{border-color:var(--ac)}
+.opt.lock{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--er);background:var(--erbg)}
+.fb{margin:10px 0 0;padding:10px 12px;border-radius:8px;font-size:.95rem;border:1px solid var(--bd)}
+.fb.good{background:var(--okbg);border-color:var(--ok)}
+.fb.bad{background:var(--erbg);border-color:var(--er)}
+.opt b{color:var(--ac);min-width:1.4em}
+.nav{display:flex;gap:10px}
+.btn{flex:1;background:var(--ac);color:#fff;border:0;border-radius:8px;padding:12px;font:600 1rem system-ui;cursor:pointer}
+.btn.g{background:var(--bd);color:var(--tx)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.score{font-size:2.4rem;font-weight:800;color:var(--ac);margin:0}
+.fail{border-left:5px solid var(--er)}
+.ok{color:var(--ok);font-weight:600}.er{color:var(--er);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>🌐 Cuestionario: Internet, servicios y herramientas digitales</h1>
+<div class="bar"><i id="prog"></i></div>
+<p class="mu" id="count"></p>
+
+<section id="quiz">
+  <div class="card"><div class="q" id="q"></div><pre id="code" hidden></pre><div id="opts"></div><div id="fb" class="fb" hidden></div></div>
+  <p class="er" id="warn"></p>
+  <div class="nav"><button class="btn g" id="prev">← Anterior</button><button class="btn" id="next">Siguiente →</button></div>
+</section>
+
+<section id="res" hidden>
+  <div class="card"><p class="mu">Tu resultado</p><p class="score" id="score"></p><p id="verdict"></p></div>
+  <div id="fails"></div>
+  <button class="btn" id="again">Intentar de nuevo</button>
+</section>
+</main>
+
+<script>
+/* Para agregar preguntas, añade objetos a Q.
+   Formato: {q:'pregunta', c:'código opcional', o:[correcta, mala1, mala2, mala3], e:'explicación'}
+   La respuesta correcta SIEMPRE va primera en "o": el programa mezcla los incisos solo. */
+const Q=[
+{q:'¿Cuál es la diferencia entre un navegador y un buscador?',o:['El navegador abre páginas web y el buscador localiza contenidos','El navegador localiza contenidos y el buscador interpreta páginas','Son lo mismo: ambos términos nombran el mismo tipo de programa','El navegador solo sirve para correo y el buscador solo para videos'],e:'Un navegador es un programa que accede e interpreta páginas web (Chrome, Firefox). Un buscador es un servicio para localizar contenidos (Google, Bing).'},
+{q:'¿Cuál de estas herramientas es un buscador y no un navegador?',o:['Bing','Firefox','Microsoft Edge','Chromium'],e:'Bing es un motor de búsqueda. Firefox, Edge y Chromium son navegadores.'},
+{q:'¿Qué particularidad tiene Brave según el laboratorio?',o:['Ofrece tanto un navegador como un buscador (Brave Search)','Es únicamente un servicio de correo electrónico y calendario','Es solo un buscador y no existe como navegador instalable','Es un servicio de almacenamiento y sincronización de archivos'],e:'Brave tiene navegador (brave.com) y buscador propio (search.brave.com).'},
+{q:'¿Qué es Chromium?',o:['Un proyecto abierto que sirve de base a Chrome y otros','Un buscador creado por Microsoft para competir con Google Search','Una red social para publicar contenido laboral y profesional','Un protocolo seguro para transferir archivos entre servidores'],e:'Chromium es el proyecto de código abierto que sirve de base a Google Chrome y a otros navegadores.'},
+{q:'¿Dónde se identifica el nombre y la versión de un navegador?',o:['En la sección «Acerca de»','En la carpeta Descargas del equipo','En la lista de Favoritos guardados','En el historial de búsquedas'],e:'La sección «Acerca de» del navegador muestra su nombre y versión.'},
+{q:'¿Qué protocolo se utiliza para enviar mensajes de correo electrónico?',o:['SMTP','IMAP','POP3','FTP'],e:'SMTP envía mensajes. IMAP y POP3 sirven para recibirlos y consultarlos. FTP transfiere archivos.'},
+{q:'¿Qué permite hacer el protocolo IMAP?',o:['Consultar y sincronizar los mensajes con el servidor','Enviar los mensajes a otros servidores de correo remotos','Transferir archivos entre un cliente y un servidor web','Cifrar las contraseñas de las redes sociales del usuario'],e:'IMAP deja los mensajes en el servidor y los sincroniza entre dispositivos.'},
+{q:'¿Qué función principal tiene POP3?',o:['Descargar los mensajes al dispositivo','Enviar los mensajes escritos por el usuario','Mantener sincronizados todos los dispositivos siempre','Compartir carpetas de la nube con otros usuarios'],e:'POP3 descarga los mensajes al dispositivo, según la configuración elegida.'},
+{q:'¿Qué ocurrió con la marca Hotmail de Microsoft?',o:['Actualmente el servicio se ofrece mediante Outlook.com','Pasó a ser el servicio de correo de Google','Se convirtió en un navegador web de código abierto','Se transformó en un servicio de transferencia de archivos'],e:'Hotmail fue una marca anterior de Microsoft; hoy el servicio se ofrece mediante Outlook.com.'},
+{q:'¿Para qué sirve FTP (File Transfer Protocol)?',o:['Transferir archivos entre un cliente y un servidor','Enviar mensajes de correo electrónico a otros usuarios','Buscar artículos científicos en bibliotecas digitales','Crear formularios para recopilar respuestas en línea'],e:'FTP es un protocolo tradicional para transferir archivos entre un cliente y un servidor.'},
+{q:'¿Qué alternativas seguras a FTP recomienda el laboratorio?',o:['SFTP o FTPS','SMTP o IMAP','HTML o CSS','POP3 o DNS'],e:'Cuando corresponda, es preferible usar SFTP o FTPS, que protegen la transferencia.'},
+{q:'¿Cuál de estas afirmaciones es correcta?',o:['FTP es un protocolo; Drive es un servicio de almacenamiento','Drive es un protocolo y FTP es un servicio de almacenamiento','FTP y OneDrive son dos nombres del mismo servicio de nube','WeTransfer es un protocolo de correo similar a SMTP o IMAP'],e:'FTP es un protocolo de transferencia. Drive y OneDrive almacenan, descargan y comparten archivos en la nube.'},
+{q:'¿Qué busca Google Académico (Google Scholar)?',o:['Literatura académica: artículos, tesis, libros y actas','Solo videos educativos publicados en plataformas abiertas','Únicamente imágenes y fotografías con licencia libre','Perfiles personales de estudiantes y docentes universitarios'],e:'Google Scholar localiza literatura académica como artículos, tesis, libros y actas.'},
+{q:'Al compartir tu archivo con la docente solo para que lo revise, ¿qué permiso corresponde?',o:['Lector (solo lectura)','Editor con permiso total de cambios','Propietario del archivo compartido','Acceso público para cualquier persona con el enlace'],e:'Se concede solo el permiso necesario: lectura. El permiso de editor se usa cuando el trabajo debe modificarse.'},
+{q:'Recibes este correo. ¿Qué debes hacer según las normas de seguridad?',c:'De: desconocido@correo.com\nAsunto: ¡Ganaste un premio!\nAdjunto: premio.exe (4 MB)',o:['No abrir el adjunto, es un ejecutable sospechoso','Abrir el archivo para comprobar si el premio es real','Reenviarlo a tus compañeros para que ellos lo revisen','Descargarlo y ejecutarlo con el antivirus desactivado'],e:'No se deben abrir archivos ejecutables ni enlaces sospechosos; antes de descargar se verifica sitio, nombre, tipo y tamaño.'},
+{q:'¿Cómo busca Google Scholar al escribir la consulta de esta forma?',c:'"alfabetización digital en estudiantes universitarios"',o:['Busca la frase exacta tal como está escrita','Busca cualquier palabra de la frase por separado','Excluye los resultados que contengan la frase','Muestra solo imágenes relacionadas con la frase'],e:'Las comillas indican una búsqueda de frase exacta.'},
+{q:'Al repetir esa búsqueda sin comillas, ¿qué cambia en los resultados?',o:['Aparecen documentos con las palabras por separado','Aparecen únicamente los documentos con la frase idéntica','Desaparecen por completo los resultados de años recientes','Se muestran únicamente los textos completos y gratuitos'],e:'Sin comillas el buscador no exige la frase exacta, así que los resultados son más amplios y menos precisos.'},
+{q:'¿Para qué se usa el filtro por año en Google Scholar?',o:['Limitar los resultados a publicaciones recientes','Ordenar a los autores por su apellido y nombre','Traducir los documentos encontrados a otro idioma','Descargar todos los resultados en un solo archivo'],e:'El filtro por año permite acotar la búsqueda a un rango de fechas, por ejemplo publicaciones recientes.'},
+{q:'¿Qué indica la opción «Citado por» en un resultado de Scholar?',o:['Cuántos documentos citan a ese trabajo','Cuántas veces fue descargado el archivo','Quién es el dueño de los derechos de autor','Cuánto cuesta acceder al texto completo'],e:'«Citado por» muestra los trabajos que citan al documento, un indicio de su influencia.'},
+{q:'Usas la opción «Citar» de Google Scholar. ¿Qué debes hacer con la referencia generada?',o:['Verificar sus datos antes de usarla','Copiarla sin revisar, porque siempre es perfecta','Borrar el año de publicación','Cambiar el título por un resumen propio'],e:'El laboratorio indica verificar los datos de la referencia generada: autores, año, título y fuente.'},
+{q:'¿Qué es el DOI que se registra en la ficha bibliográfica?',o:['Un identificador que enlaza de forma permanente al documento','Un código con la contraseña de acceso al repositorio académico','La cantidad total de citas que recibió el artículo publicado','Las siglas del buscador que encontró el documento solicitado'],e:'El DOI (Digital Object Identifier) identifica el documento y permite localizarlo con un enlace estable.'},
+{q:'¿De qué depende que Scholar permita leer el texto completo de un documento?',o:['Del repositorio o editor que publica el documento','Del navegador que se utilice para buscar el documento','Del año en que se creó tu cuenta de Google personal','Del idioma en que esté escrita la consulta inicial'],e:'La disponibilidad del texto completo depende del repositorio o editor, no de Scholar.'},
+{q:'Tu apellido es Pérez y tu nombre Juan. ¿Qué nombre de carpeta sigue el formato pedido?',c:'Formato indicado: APELLIDO_NOMBRE_LAB12',o:['PEREZ_JUAN_LAB12','JUAN_PEREZ_LAB12','LAB12_PEREZ_JUAN','Perez Juan lab 12'],e:'El formato exige apellido, nombre y LAB12 separados por guion bajo, en ese orden.'},
+{q:'Al crear un formulario sobre hábitos de navegación, ¿qué debes evitar?',o:['Recopilar datos sensibles de las personas','Escribir un título claro para el formulario','Hacer solo tres preguntas sobre el tema','Compartirlo con la docente para su revisión'],e:'El laboratorio pide no recopilar datos sensibles en el formulario.'},
+{q:'Alguien te escribe este mensaje. ¿Cuál es la respuesta más segura?',c:'"Hola, soy de soporte de tu cuenta. Dime el código de 6 dígitos que te llegó por SMS."',o:['No compartirlo: es un código de verificación personal','Enviarlo rápido para no perder el acceso a tu cuenta hoy','Compartirlo solo si el mensaje parece bien escrito y serio','Enviarlo junto con tu contraseña para agilizar el trámite'],e:'Las normas indican no compartir contraseñas, códigos de verificación ni información personal sensible.'},
+{q:'¿Qué red social de la lista se orienta principalmente al ámbito profesional?',o:['LinkedIn','TikTok','Instagram','Facebook'],e:'LinkedIn se enfoca en perfiles profesionales, empleo y contactos laborales. TikTok se basa en video corto.'},
+{q:'Descargas una imagen de Internet para tu trabajo. ¿Qué norma de uso responsable aplicas?',o:['Respetar los derechos de autor y citar la fuente','Usarla libremente sin mencionar a su autor original','Presentarla en tu trabajo como una creación propia','Cambiarle el color y el tamaño para que no se reconozca'],e:'El uso adecuado de contenidos implica respetar derechos de autor y reconocer la autoría.'},
+{q:'Recibes este mensaje en redes sociales. ¿Cómo se identifica mejor una posible noticia falsa?',c:'"URGENTE: reenvía esto a 10 contactos o perderás tu cuenta."',o:['Verificando la fuente y desconfiando de la urgencia','Reenviándolo rápido por si acaso el mensaje fuera cierto','Confiando en él porque lo envió un conocido cercano','Comprobando que tenga muchos mensajes compartidos'],e:'La desinformación suele apelar a la urgencia y la emoción. Se verifica la fuente antes de compartir.'},
+{q:'¿Qué herramienta de Apple sirve para controlar el tiempo de uso y restringir contenido?',o:['Screen Time','Family Link','Family Safety','Google Drive'],e:'Apple Screen Time controla el tiempo de uso. Family Link es de Google y Family Safety es de Microsoft.'},
+{q:'¿Por qué el control parental debe complementarse con educación, comunicación y confianza familiar?',o:['Porque las herramientas tienen límites y no sustituyen el diálogo','Porque las herramientas funcionan solas sin ninguna ayuda adulta','Porque la tecnología elimina por completo todos los riesgos en línea','Porque los menores no necesitan aprender a protegerse solos'],e:'Las herramientas pueden limitar o supervisar, pero no reemplazan que niños y adolescentes comprendan los riesgos y confíen en su familia.'}
+];
+const $=s=>document.getElementById(s),L='abcd';
+let P,A,cur;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function start(){P=Q.map(q=>({...q,o:shuffle(q.o.map((t,i)=>({t,ok:i===0})))}));A=Array(Q.length).fill(null);cur=0;$('quiz').hidden=false;$('res').hidden=true;draw()}
+function draw(){
+  const q=P[cur];
+  $('q').textContent=(cur+1)+'. '+q.q;
+  $('code').hidden=!q.c;$('code').textContent=q.c||'';
+  $('opts').innerHTML='';
+  const done=A[cur]!==null,k=q.o.findIndex(o=>o.ok);
+  q.o.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='opt'+(done?' lock':'')+(done&&i===k?' right':'')+(done&&i===A[cur]&&i!==k?' wrong':'');
+    const l=document.createElement('b');l.textContent=L[i]+')';
+    const t=document.createElement('span');t.textContent=o.t;
+    b.append(l,t);
+    if(!done)b.onclick=()=>{A[cur]=i;$('warn').textContent='';draw()};
+    $('opts').append(b)});
+  const fb=$('fb');fb.hidden=!done;
+  if(done){const good=A[cur]===k;
+    fb.className='fb '+(good?'good':'bad');
+    fb.textContent=(good?'✔ ¡Correcto! ':'✖ Incorrecto. La respuesta correcta es '+L[k]+'). ')+q.e}
+  $('prog').style.width=((A.filter(x=>x!==null).length)/Q.length*100)+'%';
+  $('count').textContent='Pregunta '+(cur+1)+' de '+Q.length+' · Respondidas: '+A.filter(x=>x!==null).length;
+  $('prev').disabled=cur===0;$('next').disabled=!done;
+  $('next').textContent=cur===Q.length-1?'Ver resultado ✔':'Siguiente →';
+}
+$('prev').onclick=()=>{cur--;draw()};
+$('next').onclick=()=>{
+  if(cur<Q.length-1){cur++;draw();return}
+  const f=A.map((x,i)=>x===null?i+1:0).filter(Boolean);
+  if(f.length){$('warn').textContent='Te falta responder: '+f.join(', ');return}
+  finish()};
+function finish(){
+  const bad=P.filter((q,i)=>!q.o[A[i]].ok);
+  const n=Q.length-bad.length,nota=Math.round(n/Q.length*100);
+  $('quiz').hidden=true;$('res').hidden=false;$('prog').style.width='100%';$('count').textContent='Cuestionario terminado';
+  $('score').textContent=n+' / '+Q.length+' ('+nota+'/100)';
+  $('verdict').textContent=nota>=90?'¡Excelente dominio del tema! 🏆':nota>=70?'Muy bien, repasa los puntos fallados. 👍':nota>=51?'Aprobaste, pero conviene reforzar. 📚':'Necesitas repasar; revisa las explicaciones. 💪';
+  const box=$('fails');box.innerHTML='';
+  if(!bad.length){box.innerHTML='<div class="card"><b>¡Sin errores! No hay nada que repasar.</b></div>';return}
+  const h=document.createElement('h2');h.textContent='Repaso de las preguntas falladas ('+bad.length+')';box.append(h);
+  P.forEach((q,i)=>{
+    const mine=q.o[A[i]];if(mine.ok)return;
+    const c=document.createElement('div');c.className='card fail';
+    const t=document.createElement('div');t.className='q';t.textContent=(i+1)+'. '+q.q;c.append(t);
+    if(q.c){const p=document.createElement('pre');p.textContent=q.c;c.append(p)}
+    const a=document.createElement('p');a.className='er';a.textContent='Tu respuesta: '+L[A[i]]+') '+mine.t;
+    const k=q.o.findIndex(o=>o.ok),r=document.createElement('p');r.className='ok';r.textContent='Correcta: '+L[k]+') '+q.o[k].t;
+    const e=document.createElement('p');e.className='mu';e.textContent='💡 '+q.e;
+    c.append(a,r,e);box.append(c)});
+}
+$('again').onclick=()=>{start();scrollTo(0,0)};
+start();
+</script>
+</body>
+</html>
